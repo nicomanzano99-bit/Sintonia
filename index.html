@@ -43,8 +43,9 @@ input{font:600 16px Figtree,system-ui,sans-serif;color:var(--ink);background:#ff
 .step{display:grid;grid-template-columns:52px 52px 1fr 52px 52px;gap:5px;align-items:center;text-align:center}.step button{padding:0;font-size:15px;background:#f6dccd}.step .big{font-size:32px}
 .rev{background:var(--card);border-radius:20px;overflow:hidden}.rev .year{border-radius:0}.who{padding:14px 18px 20px}.who p{font-weight:600;font-size:15px}.who p+h2{margin-bottom:10px}.who h2:last-child{margin:0}
 .ans label{font-weight:800;display:grid;gap:5px}.chk{display:grid;grid-template-columns:1fr 34px 100px;gap:8px;align-items:center;min-height:52px;font-weight:600;border-top:2px solid #f6dccd}.chk small{display:block;font-weight:400;font-size:15px;overflow-wrap:anywhere}.chk b{text-align:center;border-radius:8px}.chk.yes b{background:var(--sun)}.chk button{font-size:14px;padding:4px;min-height:44px;background:#f6dccd}
+.team{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}.team strong{overflow-wrap:anywhere}.team.ok span{background:var(--sun);border-radius:99px;padding:3px 12px;font-weight:600}.team .big{font-size:26px}.cards{display:grid;gap:14px}#qr svg{display:block;width:min(100%,260px);height:auto;margin:auto;border-radius:12px}p.jk{margin:0;font-weight:600}
 .jk{border:2px solid var(--ink);border-radius:16px;padding:12px;display:grid;gap:8px}.jk.on{background:var(--sun)}.jk button{min-height:46px;padding:8px;font-size:15px}
-@media(min-width:860px){main.two{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px;align-content:start;padding-top:28px}main.two>.score,main.two>header{grid-column:1/-1}main.two>*{grid-column:1}main.two>.tl{grid-column:2;grid-row:3/span 9;align-self:start}}
+@media(min-width:860px){main.two{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px;align-content:start;padding-top:28px}main.two>.score,main.two>header,main.two>.rev{grid-column:1/-1}main.two>*{grid-column:1}main.two>.tl,main.two>.side{grid-column:2;grid-row:3/span 9;align-self:start}main.two>.panel+.side{grid-row:2/span 9}}
 .fix{display:grid;grid-template-columns:1fr 46px 36px 46px;gap:6px;align-items:center;font-weight:600;text-align:center}.fix>:first-child{text-align:left;overflow-wrap:anywhere}.fix button{padding:0;min-height:44px;background:#f6dccd}
 details.panel{display:block;padding:8px 18px}details.panel>*+*{margin-bottom:12px}details summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}
 li{margin-bottom:6px}ol{margin:0;padding-left:22px}
@@ -1187,10 +1188,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='sintonia-v1';
 const fresh=()=>({v:3,mode:'solo',teams:[{n:'',m:''},{n:'',m:''}],view:'setup',names:['','',''],goal:15,mix:'todo',from:1950,used:[]});
 let S;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const save=()=>{const room=isRoom(S.view);if(H){H.view=S.view;saveH()}ls('sessionStorage',VK,room?S.view:null);ls('localStorage',KEY,room?{...S,view:'setup'}:S)};
 const pool=()=>SONGS.map((s,i)=>i).filter(i=>{const s=SONGS[i];return s.y>=S.from&&(S.mix==='todo'||s.es===(S.mix==='es'))});
 function draw(){let p=pool(),f=p.filter(i=>!S.used.includes(i));
-  if(!f.length){const held=new Set(S.players.flatMap(x=>x.line));S.used=S.used.filter(i=>held.has(i)||!p.includes(i));f=p.filter(i=>!S.used.includes(i));if(!f.length)f=p}
+  if(!f.length){const held=new Set((H?H.players:S.players).flatMap(x=>x.line));S.used=S.used.filter(i=>held.has(i)||!p.includes(i));f=p.filter(i=>!S.used.includes(i));if(!f.length)f=p}
   const i=f[Math.floor(Math.random()*f.length)];S.used.push(i);return i}
 const cur=()=>S.players[S.turn];
 const card=i=>{const s=SONGS[i];return `<div class="c"><b style="background:${col(s.y)}">${s.y}</b><div><strong>${esc(s.t)}</strong>${esc(s.a)}</div></div>`};
@@ -1202,6 +1203,86 @@ const fits=(L,g,y)=>(g===0||SONGS[L[g-1]].y<=y)&&(g===L.length||y<=SONGS[L[g]].y
 const thief=()=>S.players[(S.turn+1)%S.players.length];
 const title=(p,q)=>p.who?.length?`<header><p style="font-weight:600">Juega ${esc(p.name)}</p><h2>${esc(p.who[p.k])}, ${q}</h2></header>`:`<header><h2>${esc(p.name)}, ${q}</h2></header>`;
 const joker=()=>{const d=Math.floor(SONGS[S.song].y/10)*10,u=cur().joker;if(S.joker==='dec')return `<section class="jk on"><strong>Comodín: es de ${d<2000?'los '+(d-1900):'la década de '+d}</strong></section>`;if(S.joker==='x2')return '<section class="jk on"><strong>Comodín: este turno vale doble</strong><button data-a="unjoke">Guardarlo para luego</button></section>';if(u)return '';return '<section class="jk"><strong>Tu comodín, uno por partida</strong><div class="row"><button data-a="joke" data-v="dec">Ver la década</button><button data-a="joke" data-v="x2">Puntos dobles</button></div></section>'};
+/* ---------- Sala: cada equipo con su móvil ---------- */
+let H=null,C=null,net=null,link=null,hs='',cs='',cerr='',tmr=0,pong=0;const conns=new Map(),PID='sintonia-juego-',HK='sintonia-sala',VK='sintonia-vista';
+const ls=(st,k,v)=>{try{if(v===undefined)return JSON.parse(window[st].getItem(k));v===null?window[st].removeItem(k):window[st].setItem(k,JSON.stringify(v))}catch{return null}};
+const G=()=>H||S,isRoom=v=>/^(h(lobby|play|reveal|end)|c(join|play|reveal|end|lobby))$/.test(v);
+const saveH=()=>ls('localStorage',HK,H),saveC=()=>ls('sessionStorage','sintonia-yo',C);
+const loadJs=(urls,ok)=>new Promise((y,n)=>{if(ok())return y();const go=i=>{if(i>=urls.length)return n(Error('lib'));const e=document.createElement('script');e.src=urls[i];e.onload=()=>ok()?y():go(i+1);e.onerror=()=>go(i+1);document.head.append(e)};go(0)});
+const peerLib=()=>loadJs(['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'],()=>window.Peer);
+const mkPeer=id=>{const o=window.SINTONIA_PEER||{};return id?new Peer(id,o):new Peer(o)};
+const newCode=()=>Array.from({length:4},()=>'BCDFGHJKLMNPQRSTVWXZ'[Math.floor(Math.random()*20)]).join('');
+const later=(f,ms)=>{clearTimeout(tmr);tmr=setTimeout(f,ms)};
+const on=p=>Date.now()-(p.seen||0)<15000;
+const tot=r=>r?(r.ok+r.t+r.a+(r.exact?2:0)+r.first)*r.m:0;
+const clip=(x,n)=>String(x??'').slice(0,n);
+/* anfitrión */
+async function hostUp(){try{await peerLib()}catch{hs='bad';if(H)render();return later(hostUp,5000)}if(!H)return;net?.destroy();conns.clear();hs='';const me=net=mkPeer(PID+H.code.toLowerCase());
+me.on('open',()=>{if(net===me){hs='ok';render()}});me.on('connection',c=>{c.on('data',d=>{if(net===me&&d&&typeof d==='object')hrecv(c,d)})});
+me.on('disconnected',()=>{if(net===me&&!me.destroyed)setTimeout(()=>{try{if(net===me&&!me.destroyed&&me.disconnected)me.reconnect()}catch{}},2000)});
+me.on('error',e=>{if(net!==me||!H)return;if(e.type==='unavailable-id'){if(!H.players.length)H.code=newCode();later(hostUp,H.players.length?4000:100)}else if(['network','server-error','socket-error','socket-closed'].includes(e.type)&&![...conns.values()].some(c=>c.open)){hs='bad';render();later(hostUp,5000)}})}
+function hrecv(c,d){if(d.k==='hi'){const id=clip(d.id,40),name=clip(d.name,18).trim()||'Equipo';if(!id)return;
+ let p=H.players.find(x=>x.id===id)||H.players.find(x=>!on(x)&&x.name.toLowerCase()===name.toLowerCase());
+ if(!p){if(H.players.length>=10)return c.send({k:'full'});p={name,pts:0,line:[],joker:false};H.players.push(p);p.id=id;p.line.push(draw())}
+ if(p.id!==id){for(const m of[H.ans,H.res,H.dec])if(m[p.id]!==undefined){m[id]=m[p.id];delete m[p.id]}H.order=H.order.map(x=>x===p.id?id:x);p.id=id}
+ p.seen=Date.now();const old=conns.get(id);conns.set(id,c);c.pid=id;if(old&&old!==c)old.close();push();return render()}
+ const p=H.players.find(x=>x.id===c.pid);if(!p||conns.get(p.id)!==c)return;p.seen=Date.now();
+ if(d.k==='ping')return c.send({k:'pong'});
+ if(S.view!=='hplay'||d.round!==H.round||H.ans[p.id])return;
+ if(d.k==='dec'&&!p.joker){p.joker=true;H.dec[p.id]=true;push();saveH()}
+ if(d.k==='ans'&&Number.isInteger(d.gap)&&d.gap>=0&&d.gap<=p.line.length){H.ans[p.id]={gap:d.gap,gt:clip(d.gt,80),ga:clip(d.ga,80),guess:clip(d.guess,4),x2:d.x2===true&&!p.joker};H.order.push(p.id);push();render();const r=H.round;setTimeout(()=>{if(H&&S.view==='hplay'&&H.round===r&&H.players.every(x=>H.ans[x.id]||!on(x))){hreveal();render(1)}},1200)}}
+function push(){const v={hlobby:'clobby',hplay:'cplay',hreveal:'creveal',hend:'cend'}[S.view];if(!H||!v)return;const sc=H.players.map(p=>[p.name,p.pts]);
+for(const p of H.players){const c=conns.get(p.id);if(!c?.open)continue;c.send({k:'st',n:SONGS.length,view:v,round:H.round,me:{name:p.name,pts:p.pts,line:p.line,joker:p.joker},dec:H.dec[p.id]&&v==='cplay'?Math.floor(SONGS[H.song].y/10)*10:null,sent:!!H.ans[p.id],sc,song:v==='creveal'?H.song:null,res:v==='creveal'?H.res[p.id]||null:null})}}
+function hround(){H.round++;H.song=draw();H.ans={};H.order=[];H.res={};H.dec={};S.view='hplay';S.open=false;tune();push()}
+function hreveal(){const s=SONGS[H.song];let first=true;H.res={};for(const id of H.order){const p=H.players.find(x=>x.id===id),a=H.ans[id];if(!p||!a)continue;const ok=fits(p.line,a.gap,s.y),r=H.res[id]={ok,exact:/^\d{4}$/.test(a.guess)&&Math.abs(a.guess-s.y)<=1,t:okT(a.gt,s),a:okA(a.ga,s),first:ok&&first,m:a.x2?2:1,gt:a.gt,ga:a.ga,guess:a.guess};if(ok){first=false;p.line.splice(a.gap,0,H.song)}if(a.x2)p.joker=true;p.pts+=tot(r)}S.view='hreveal';S.open=false;push()}
+/* invitado */
+const cid=()=>(crypto.randomUUID?.()||Date.now()+'-'+Math.random());
+async function joinUp(){clearTimeout(tmr);if(!C)return;cs='wait';cbar();try{await peerLib()}catch{cs='bad';cbar();return later(joinUp,5000)}if(!C)return;net?.destroy();const me=net=mkPeer();link=null;later(joinUp,12000);
+me.on('open',()=>{if(net!==me)return;const c=link=me.connect(PID+C.code.toLowerCase(),{reliable:true,serialization:'json'});
+ c.on('open',()=>{if(net!==me)return;clearTimeout(tmr);pong=Date.now();cs='ok';c.send({k:'hi',id:C.id,name:C.name});cbar()});c.on('data',d=>{if(net===me&&d&&typeof d==='object')crecv(d)});c.on('close',()=>{if(net===me&&C){cs='wait';cbar();later(joinUp,1500)}})});
+me.on('error',e=>{if(net!==me||!C)return;if(e.type==='peer-unavailable'&&!C.st)return leave('No encuentro la sala '+C.code+'. Revisa el código.');cs='wait';cbar();later(joinUp,3000)})}
+function leave(msg){clearTimeout(tmr);const c=C?.code||'',n=C?.name||'';C=null;saveC();net?.destroy();net=link=null;cerr=msg||'';S.view=msg?'cjoin':'setup';S.jc=c;S.jn=n;render(1)}
+function crecv(d){if(d.k==='pong'){pong=Date.now();return}if(d.k==='full')return leave('La sala está llena.');if(d.k==='bye')return leave('La sala se ha cerrado.');if(d.k!=='st'||!Array.isArray(d.me?.line))return;
+ if(d.n!==SONGS.length)return leave('Este móvil tiene otra versión del juego. Recarga la página e inténtalo otra vez.');pong=Date.now();const o=C.st,sig=x=>x&&JSON.stringify([x.view,x.round,x.sent,x.dec,x.res,x.me]);const move=!o||o.view!==d.view||o.round!==d.round;
+ if(d.view==='cplay'&&(C.round!==d.round||!C.ans)){const j=C.round===d.round-1&&C.skip;C.round=d.round;C.ans={gap:null,gt:'',ga:'',guess:'',x2:false}}
+ C.st=d;S.view=d.view;saveC();if(sig(o)!==sig(d)||move)render(move);else{const b=app.querySelector('.score');if(b)b.outerHTML=csc()}}
+function cbar(){const e=document.getElementById('net');if(e)e.innerHTML=cs==='ok'?'':`<p class="jk on">${C?.st?'Reconectando con la sala':'Conectando con la sala '+esc(C?.code||'')}</p>`}
+setInterval(()=>{if(C&&link?.open){if(Date.now()-pong>14000)joinUp();else try{link.send({k:'ping'})}catch{}}else if(H&&isRoom(S.view)){const s=H.players.map(on).join();if(s!==H.sig){H.sig=s;if(S.view!=='hreveal'||!S.open)render()}}},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C&&(!link?.open||Date.now()-pong>9000))joinUp()});
+const csc=()=>`<div class="score">${C.st.sc.map(([n,p])=>`<span class="${n===C.st.me.name?'on':''}">${esc(n)} · ${+p}</span>`).join('')}</div>`;
+const hsc=()=>`<div class="score">${H.players.map(p=>`<span>${esc(p.name)} · ${p.pts}</span>`).join('')}</div>`;
+const chk=(l,v,ok,n,btn='')=>`<div class="chk ${ok?'yes':''}"><div>${l}${v?`<small>${esc(v)}</small>`:''}</div><b>${ok?'+'+n:'0'}</b>${btn}</div>`;
+const rev=s=>`<section class="rev"><div class="year" style="background:${col(s.y)}">${s.y}</div><div class="who"><p>Título</p><h2>${esc(s.t)}</h2><p>Artista</p><h2>${esc(s.a)}</h2></div></section>`;
+const hfoot=()=>`<details class="panel" id="fix" ${S.open?'open':''}><summary>Sala ${H.code}: marcador y opciones</summary><p>Meta: ${S.goal} puntos. Aún se puede entrar con el código.</p>${H.players.map((p,i)=>`<div class="fix"><span>${esc(p.name)}</span><button data-a="hpt" data-i="${i}" data-v="-1" aria-label="Quitar punto">−</button><span>${p.pts}</span><button data-a="hpt" data-i="${i}" data-v="1" aria-label="Sumar punto">+</button></div>`).join('')}<button class="quiet" data-a="${S.sure?'hquit':'sure'}">${S.sure?'Pulsa otra vez para cerrarla':'Cerrar la sala'}</button></details>`;
+const web=()=>/^http/.test(location.protocol)?location.href.split('#')[0]:'';
+let QR=0;const qr=()=>{if(!web())return;loadJs(['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'],()=>window.qrcode).then(()=>{const e=document.getElementById('qr');if(!e||!H)return;const q=qrcode(0,'M');q.addData(web()+'#sala-'+H.code);q.make();e.innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}).catch(()=>{})};
+const RV={
+hlobby(){const n=H.players.length;return `<header><h1>Sala ${H.code}</h1></header><section class="panel"><div id="qr"></div><p><strong>Cada equipo, en su móvil:</strong> ${web()?'escanead el código o abrid el enlace del juego':'abrid el enlace del juego'}, tocad “Unirme a una sala” y escribid <strong>${H.code}</strong>.</p>${web()?`<p style="font-size:15px;overflow-wrap:anywhere">${esc(web())}</p>`:'<p>Has abierto el juego como archivo. Los móviles necesitan el enlace de internet.</p>'}</section>
+<section class="panel side"><h2 style="font-size:26px">${n?`${n} dentro`:'Esperando equipos'}</h2>${H.players.map(p=>`<div class="team"><strong>${esc(p.name)}</strong><span>${on(p)?'Conectado':'Sin conexión'}</span></div>`).join('')}<p>${hs==='bad'?'No consigo abrir la sala. Lo sigo intentando: revisa internet.':hs==='ok'?'Sala abierta.':'Abriendo la sala…'}</p></section>
+<button class="main" data-a="hgo" ${n?'':'disabled'}>Empezar</button><button class="quiet" data-a="hquit">Cerrar la sala</button>`},
+hplay(){const w=H.players.filter(p=>!H.ans[p.id]&&on(p)).length;return `${hsc()}<header><h2>Ronda ${H.round}</h2></header><div id="pl"></div><section class="panel side">${H.players.map(p=>`<div class="team ${H.ans[p.id]?'ok':''}"><strong>${esc(p.name)}</strong><span>${H.ans[p.id]?'Contestado':on(p)?'Pensando':'Sin conexión'}</span></div>`).join('')}</section><button class="main" data-a="hshow" ${H.order.length?'':'disabled'}>${w&&H.order.length?`Destapar sin esperar a ${w}`:H.order.length?'Destapar':'Esperando respuestas'}</button>${hfoot()}`},
+hreveal(){return `${hsc()}${rev(SONGS[H.song])}<div class="cards side">${H.players.map((p,i)=>{const r=H.res[p.id];const b=k=>`<button data-a="hfix" data-i="${i}" data-k="${k}">${r[k]?'Quitar':'Dar punto'}</button>`;return `<section class="panel"><div class="team"><strong>${esc(p.name)}${r?.m>1?', doble':''}</strong><span class="big">+${tot(r)}</span></div>${r?`<div>${chk(r.first?'Hueco, y el primero':'Hueco','',r.ok,(1+r.first)*r.m)}${chk('Título',r.gt||'Sin escribir',r.t,r.m,b('t'))}${chk('Artista',r.ga||'Sin escribir',r.a,r.m,b('a'))}${chk('Año',r.guess||'Sin escribir',r.exact,2*r.m)}</div>`:'<p>No contestó.</p>'}</section>`}).join('')}</div><div id="pl"></div><button class="main" data-a="hnext">Siguiente canción</button>${hfoot()}`},
+hend(){const o=[...H.players].sort((a,b)=>b.pts-a.pts);return `<h1>Gana ${esc(o[0].name)}</h1>${RADIO}<section class="panel">${o.map(p=>`<div class="team"><strong>${esc(p.name)}</strong><span>${p.pts} puntos, ${p.line.length} canciones</span></div>`).join('')}</section><button class="main" data-a="hagain">Otra partida con los mismos</button><button data-a="hquit">Cerrar la sala</button>`},
+cjoin(){return `<h1>Unirme</h1>${cerr?`<p class="jk on">${esc(cerr)}</p>`:''}<section class="panel ans"><label>Código de la sala<input id="jc" data-j="jc" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" style="font-size:28px;letter-spacing:.2em;text-transform:uppercase" value="${esc(S.jc||'')}"></label><label>Nombre del equipo<input id="jn" data-j="jn" maxlength="18" autocomplete="off" value="${esc(S.jn||'')}"></label></section><button class="main" data-a="cgo">Entrar</button><button class="quiet" data-a="cback">Volver</button>`},
+clobby(){return `<div id="net"></div><h1>${C.st?'Dentro':'Entrando'}</h1>${RADIO}<p>${C.st?`Jugáis como <strong>${esc(C.st.me.name)}</strong>. Empieza cuando lo digan en la pantalla principal.`:'Buscando la sala.'}</p>${C.st?csc():''}<button class="quiet" data-a="cquit">Salir de la sala</button>`},
+cplay(){const t=C.st,a=C.ans,L=t.me.line;if(t.sent)return `<div id="net"></div>${csc()}<section class="panel push"><h2>Respuesta enviada</h2><p>${esc([a.gt,a.ga,a.guess].filter(Boolean).join(', ')||'Solo el hueco')}</p><p>Mirad la pantalla principal.</p></section><div class="push"></div>`;
+const j=t.dec!=null?`<section class="jk on"><strong>Comodín: es de ${t.dec<2000?'los '+(t.dec-1900):'la década de '+(+t.dec)}</strong></section>`:a.x2?'<section class="jk on"><strong>Comodín: esta canción vale doble</strong><button data-a="cx2">Guardarlo para luego</button></section>':t.me.joker?'':'<section class="jk"><strong>Vuestro comodín, uno por partida</strong><div class="row"><button data-a="cdec">Ver la década</button><button data-a="cx2">Puntos dobles</button></div></section>';
+return `<div id="net"></div>${csc()}<header><h2>¿Dónde va?</h2><p>Escuchad la canción en la pantalla principal.</p></header>${dial(L,a.gap,'cgap')}${j}<section class="panel ans">${[['gt','Título, 1 punto'],['ga','Artista, 1 punto'],['guess','Año exacto, 2 puntos']].map(([k,l])=>`<label>${l}<input id="c-${k}" data-c="${k}" ${k==='guess'?'inputmode="numeric" maxlength="4"':'maxlength="80"'} autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(a[k])}"></label>`).join('')}<p>Rellenad solo lo que sepáis.</p></section><button class="main" data-a="csend" ${a.gap==null?'disabled':''}>${a.gap==null?'Elegid un hueco':'Enviar respuesta'}</button><button class="quiet" data-a="${S.sure?'cquit':'sure'}">${S.sure?'Pulsa otra vez para salir':'Salir de la sala'}</button>`},
+creveal(){const r=C.st.res;return `<div id="net"></div>${csc()}${rev(SONGS[C.st.song])}<section class="panel"><h2 style="font-size:26px">${tot(r)?`Sumáis ${tot(r)}`:'Esta vez, nada'}</h2>${r?`<div>${chk(r.first?'Hueco, y los primeros':r.ok?'Hueco correcto':'Hueco equivocado','',r.ok,(1+r.first)*r.m)}${chk('Título',r.gt||'Sin escribir',r.t,r.m)}${chk('Artista',r.ga||'Sin escribir',r.a,r.m)}${chk('Año exacto',r.guess||'Sin escribir',r.exact,2*r.m)}</div>`:'<p>No llegasteis a contestar.</p>'}</section><p>La siguiente empieza desde la pantalla principal.</p>`},
+cend(){const o=[...C.st.sc].sort((a,b)=>b[1]-a[1]);return `<div id="net"></div><h1>Gana ${esc(o[0][0])}</h1>${RADIO}<section class="panel">${o.map(([n,p])=>`<div class="team"><strong>${esc(n)}</strong><span>${+p} puntos</span></div>`).join('')}</section><button class="quiet" data-a="cquit">Salir de la sala</button>`}};
+const RA={
+host(){H={code:newCode(),players:[],round:0,ans:{},order:[],res:{},dec:{},song:null};S.view='hlobby';S.sure=false;hostUp();return 1},
+hback(){H=ls('localStorage',HK);if(!H)return;S.view=H.view||'hlobby';hostUp();if(S.view==='hplay'||S.view==='hreveal')tune();return 1},
+hgo(){hround();return 1},hskip(){const d=H.dec;hround();H.round--;H.round++;H.dec=d;push()},hshow(){hreveal();return 1},
+hnext(){const m=Math.max(...H.players.map(p=>p.pts));if(m>=S.goal&&H.players.filter(p=>p.pts===m).length===1){S.view='hend';au.pause();push();return 1}hround();return 1},
+hfix(d){const p=H.players[+d.i],r=H.res[p.id];p.pts-=tot(r);r[d.k]=!r[d.k];p.pts+=tot(r);push()},hpt(d){const p=H.players[+d.i];p.pts=Math.max(0,p.pts+ +d.v);push()},
+hagain(){for(const p of H.players){p.pts=0;p.joker=false;p.line=[draw()]}hround();return 1},
+hquit(){for(const c of conns.values())try{c.send({k:'bye'})}catch{}const n=net;setTimeout(()=>n?.destroy(),500);net=null;conns.clear();clearTimeout(tmr);au.pause();H=null;saveH();S.view='setup';S.sure=S.open=false;return 1},
+joinv(){cerr='';S.view='cjoin';return 1},cback(){S.view='setup';return 1},
+cgo(){const c=(S.jc||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4||!(S.jn||'').trim()){cerr='Escribe las cuatro letras y un nombre.';return}cerr='';C={code:c,name:S.jn.trim(),id:cid(),st:null,ans:null,round:null};S.view='clobby';S.sure=false;saveC();joinUp();return 1},
+cquit(){S.sure=false;leave()},cgap(d){C.ans.gap=+d.v;saveC()},cx2(){C.ans.x2=!C.ans.x2;saveC()},
+cdec(){if(link?.open)link.send({k:'dec',round:C.round})},
+csend(){if(link?.open){link.send({k:'ans',round:C.round,...C.ans});document.activeElement?.blur()}}};
 const V={
 setup(){const n=pool().length;return `<h1>Sintonía</h1>${RADIO}
 <p>Suena una canción. ¿Entre qué años va en tu dial?</p>
@@ -1211,8 +1292,8 @@ ${(S.mode==='equipos'?S.teams:S.names).length<10?`<button data-a="add" class="qu
 <fieldset><legend>Música</legend>${opts('mix',[['todo','Todo'],['es','En español'],['int','Internacional']])}</fieldset>
 <fieldset><legend>Desde</legend>${opts('from',[[1950,'Los 50'],[1980,'Los 80'],[2000,'Los 2000']])}</fieldset>
 <fieldset><legend>Gana quien llegue a</legend>${opts('goal',[[10,'10 puntos'],[15,'15 puntos'],[25,'25 puntos']])}</fieldset></section>
-<button class="main" data-a="start">Empezar con ${n} canciones</button>
-<details class="panel"><summary>Cómo se juega</summary><ol><li>Pulsa el altavoz: suenan 30 segundos y nadie ve qué canción es.</li><li>Quien juega elige el hueco de su dial donde encaja el año.</li><li>Hueco correcto: 1 punto y la canción se queda en su dial.</li><li>Escribir bien el título: 1 punto. El artista: otro punto. Se perdonan tildes y erratas pequeñas.</li><li>Clavar el año, con un margen de 1: 2 puntos más.</li><li>Robo: si falla el hueco, el siguiente puede colocarla en su propio dial. Si acierta, suma 1 punto y se la queda.</li><li>Comodín: cada jugador o equipo tiene uno por partida, para ver la década o para que su turno valga doble.</li><li>Por equipos, el juego dice a quién le toca dentro de cada equipo.</li><li>Al llegar a la meta se termina la ronda y gana quien tenga más puntos.</li></ol></details>`},
+<button class="main" data-a="start">Empezar con ${n} canciones</button><button class="sun" data-a="host">Cada equipo con su móvil: crear sala</button><button data-a="joinv">Unirme a una sala</button>${ls('localStorage',HK)?`<button class="quiet" data-a="hback">Volver a la sala ${esc(ls('localStorage',HK).code)}</button>`:''}
+<details class="panel"><summary>Cómo se juega</summary><ol><li>Pulsa el altavoz: suenan 30 segundos y nadie ve qué canción es.</li><li>Quien juega elige el hueco de su dial donde encaja el año.</li><li>Hueco correcto: 1 punto y la canción se queda en su dial.</li><li>Escribir bien el título: 1 punto. El artista: otro punto. Se perdonan tildes y erratas pequeñas.</li><li>Clavar el año, con un margen de 1: 2 puntos más.</li><li>Robo: si falla el hueco, el siguiente puede colocarla en su propio dial. Si acierta, suma 1 punto y se la queda.</li><li>Comodín: cada jugador o equipo tiene uno por partida, para ver la década o para que su turno valga doble.</li><li>Con sala: la música suena en la pantalla principal y todos contestan a la vez desde su móvil. No hay robo; el primero que acierta el hueco suma 1 punto extra.</li><li>Por equipos, el juego dice a quién le toca dentro de cada equipo.</li><li>Al llegar a la meta se termina la ronda y gana quien tenga más puntos.</li></ol></details>`},
 place(){return `${scores()}${title(cur(),'¿dónde va?')}<div id="pl"></div>${dial(cur().line,S.gap,'gap')}${joker()}
 <section class="panel ans"><label>Título, 1 punto<input id="gt" data-g="gt" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="next" value="${esc(S.gt)}"></label><label>Artista, 1 punto<input id="ga" data-g="ga" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="next" value="${esc(S.ga)}"></label><label>Año exacto, 2 puntos<input id="gy" data-g="guess" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.guess)}"></label><p>Rellena solo lo que sepas.</p></section>
 <button class="main" data-a="reveal" ${S.gap==null?'disabled':''}>${S.gap==null?'Elige un hueco':'Destapar'}</button>${foot()}`},
@@ -1226,7 +1307,7 @@ end(){const o=[...S.players].sort((a,b)=>b.pts-a.pts);return `<h1>Gana ${esc(o[0
 };
 const au=document.getElementById('au');let st='load',src=null,run=0;
 const paint=()=>{const e=document.getElementById('pl');if(!e)return;const on=!au.paused,L={load:['Buscando la señal','Un momento'],bad:['Sin señal','Toca para reintentar'],ok:on?['Sonando','Toca para parar']:['Escuchar','Fragmento de 30 segundos']}[st];
-e.innerHTML=`<button class="spk ${on?'on':''}" data-a="${st==='ok'?'play':'retry'}" ${st==='load'?'disabled style="opacity:1"':''}><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="54" fill="#ffd45c"/><g class="cone"><circle cx="56" cy="56" r="43" fill="#4a2140"/><circle cx="56" cy="56" r="33" fill="#ff6f5b"/></g>${on?'<path d="M44 40h9v32h-9zM60 40h9v32h-9z" fill="#2b1022"/>':'<path d="M46 37v38l31-19z" fill="#2b1022"/>'}</svg><span>${L[0]}<small>${L[1]}</small><div class="bar"><i></i></div></span></button>${S.view==='place'?'<button class="quiet" data-a="skip">Cambiar de canción</button>':S.view==='result'&&src?`<a class="btn" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(src.link)}">Escucharla entera en ${src.name}</a>`:''}`;tick()};
+e.innerHTML=`<button class="spk ${on?'on':''}" data-a="${st==='ok'?'play':'retry'}" ${st==='load'?'disabled style="opacity:1"':''}><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="54" fill="#ffd45c"/><g class="cone"><circle cx="56" cy="56" r="43" fill="#4a2140"/><circle cx="56" cy="56" r="33" fill="#ff6f5b"/></g>${on?'<path d="M44 40h9v32h-9zM60 40h9v32h-9z" fill="#2b1022"/>':'<path d="M46 37v38l31-19z" fill="#2b1022"/>'}</svg><span>${L[0]}<small>${L[1]}</small><div class="bar"><i></i></div></span></button>${S.view==='place'||S.view==='hplay'?`<button class="quiet" data-a="${H?'hskip':'skip'}">Cambiar de canción</button>`:/^h?re(sult|veal)$/.test(S.view)&&src?`<a class="btn" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(src.link)}">Escucharla entera en ${src.name}</a>`:''}`;tick()};
 const tick=()=>{const b=app.querySelector('.bar i');if(b)b.style.width=(au.duration?au.currentTime/au.duration*100:0)+'%'};
 for(const x of['play','pause','ended'])au.addEventListener(x,paint);au.addEventListener('timeupdate',tick);
 au.addEventListener('error',()=>{if(src&&st==='ok'){st='bad';paint()}});
@@ -1243,9 +1324,9 @@ const SRC=[
 async s=>(await jsonp(`https://itunes.apple.com/search?term=${q(s)}&country=ES&media=music&entity=song&limit=25&callback=`)).results.map(x=>({t:x.trackName||'',a:x.artistName||'',al:x.collectionName||'',url:x.previewUrl,link:x.trackViewUrl,name:'Apple Music'})),
 async s=>(await jsonp(`https://api.deezer.com/search?q=${q(s)}&limit=25&output=jsonp&callback=`)).data.map(x=>({t:x.title||'',a:x.artist?.name||'',al:x.album?.title||'',url:x.preview,link:x.link,name:'Deezer'}))];
 async function tune(){const id=++run;au.pause();src=null;st='load';paint();
-for(let n=0;n<8;n++){let up=false;for(const f of SRC){let h;try{const l=await f(SONGS[S.song]);up=true;h=pick(SONGS[S.song],l)}catch{}
+for(let n=0;n<8;n++){let up=false;for(const f of SRC){let h;try{const l=await f(SONGS[G().song]);up=true;h=pick(SONGS[G().song],l)}catch{}
 if(id!==run)return;if(h&&/^https:/.test(h.url)&&/^https:/.test(h.link)){src=h;au.src=h.url;au.load();st='ok';paint();return}}
-if(!up||S.view!=='place')break;S.song=draw();save()}
+if(!up||!['place','hplay'].includes(S.view))break;G().song=draw();save();push()}
 st='bad';paint()}
 const plain=x=>x.normalize('NFD').toLowerCase().replace(/&/g,' y ').replace(/[^a-z0-9 ]/g,'').replace(/^ *(the|el|la|los|las) /,'').replace(/ /g,'');
 const dist=(a,b)=>{let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const q=r[j];r[j]=Math.min(q+1,r[j-1]+1,p+(a[i-1]!==b[j-1]));p=q}}return r[b.length]};
@@ -1253,7 +1334,7 @@ const close=(g,t)=>{g=plain(g);t=plain(t);if(!g||!t)return false;if(g===t)return
 const okT=(g,s)=>[s.t,bare(s.t),...s.t.split(/[():]/)].some(t=>t.trim()&&close(g,t));
 const okA=(g,s)=>[s.a,...s.a.split(/ y | & |, /)].some(a=>close(g,a)||a.includes(' ')&&plain(a.split(' ').pop()).length>=5&&plain(g)===plain(a.split(' ').pop()));
 const foot=()=>`<details class="panel" id="fix" ${S.open?'open':''}><summary>Marcador y opciones</summary><p>Meta: ${S.goal} puntos</p>${S.players.map((p,i)=>`<div class="fix"><span>${esc(p.name)}</span><button data-a="pt" data-i="${i}" data-v="-1" aria-label="Quitar punto">−</button><span>${p.pts}</span><button data-a="pt" data-i="${i}" data-v="1" aria-label="Sumar punto">+</button></div>`).join('')}<button class="quiet" data-a="${S.sure?'quit':'sure'}">${S.sure?'Pulsa otra vez para terminarla':'Terminar partida'}</button></details>`;
-function render(top){app.className=['place','steal'].includes(S.view)?'two':S.view==='result'?'res':'';app.innerHTML=css+V[S.view]();save();paint();if(top)scrollTo(0,0)}
+function render(top){app.className=['place','steal','hlobby','hplay','hreveal'].includes(S.view)?'two':S.view==='result'?'res':'';app.innerHTML=css+V[S.view]();save();paint();if(C)cbar();if(S.view==='hlobby')qr();if(top)scrollTo(0,0)}
 function newTurn(){Object.assign(S,{song:draw(),gap:null,guess:'',gt:'',ga:'',res:null,sgap:null,joker:null,view:'place',open:false,sure:false});tune()}
 function finish(){const r=S.res;cur().pts+=(r.ok+r.t+r.a+(r.exact?2:0))*r.m;S.view='result';S.open=false;return 1}
 const A={
@@ -1272,8 +1353,10 @@ sure(){S.sure=true},quit(){au.pause();S.view='setup';S.sure=S.open=false;return 
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=document.getElementById('fix');if(f)S.open=f.open;const a=b.dataset.a,o=A[a](b.dataset);if(a==='play'||a==='retry')return;render(o);if(b.dataset.a==='add')document.getElementById('n'+((S.mode==='equipos'?S.teams:S.names).length-1)).focus()});
 app.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset.g)return;const n={gt:'ga',ga:'gy'}[e.target.id];n?document.getElementById(n).focus():e.target.blur()});
-app.addEventListener('input',e=>{const n=e.target.dataset.n;const d=e.target.dataset;if(d.g==='guess')e.target.value=e.target.value.replace(/\D/g,'');if(d.g){S[d.g]=e.target.value;save()}if(d.t!=null){S.teams[+d.t][d.f]=e.target.value;save()}if(n!=null){S.names[+n]=e.target.value;save()}});
-const boot=d=>{let o=d&&d.s;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(o&&o.v!==3)o={names:o.names||['','',''],goal:o.goal||15,mix:o.mix||'todo',from:o.from||1950};S={...fresh(),...o};if(!V[S.view])S.view='setup';if(['place','steal','result'].includes(S.view))tune();render()};
+app.addEventListener('input',e=>{const n=e.target.dataset.n;const d=e.target.dataset;if(d.g==='guess')e.target.value=e.target.value.replace(/\D/g,'');if(d.j){S[d.j]=e.target.value}if(d.c){if(d.c==='guess')e.target.value=e.target.value.replace(/\D/g,'');C.ans[d.c]=e.target.value;saveC()}if(d.g){S[d.g]=e.target.value;save()}if(d.t!=null){S.teams[+d.t][d.f]=e.target.value;save()}if(n!=null){S.names[+n]=e.target.value;save()}});
+Object.assign(V,RV);Object.assign(A,RA);
+const boot=d=>{let o=d&&d.s;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(o&&o.v!==3)o={names:o.names||['','',''],goal:o.goal||15,mix:o.mix||'todo',from:o.from||1950};S={...fresh(),...o};if(!V[S.view]||isRoom(S.view))S.view='setup';const rv=ls('sessionStorage',VK),hc=/^#sala-([a-z]{4})$/i.exec(location.hash);if(rv?.[0]==='h'&&(H=ls('localStorage',HK))){S.view=H.view||'hlobby';hostUp();if(S.view==='hplay'||S.view==='hreveal')tune()}else if(rv?.[0]==='c'&&(C=ls('sessionStorage','sintonia-yo'))){S.view=C.st?C.st.view:'clobby';joinUp()}else if(hc){S.view='cjoin';S.jc=hc[1].toUpperCase()}
+if(['place','steal','result'].includes(S.view))tune();render()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({s:S}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
